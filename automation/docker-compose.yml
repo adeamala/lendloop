@@ -1,0 +1,43 @@
+# Local automation stack for LendLoop: n8n + Mailpit (catches every email; nothing leaves the machine).
+# All ports bind to 127.0.0.1 only. Secrets come from automation/.env (see .env.example).
+name: lendloop-automation
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:3.4.4
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5690:5678"
+    extra_hosts:
+      # Lets n8n reach the Convex backend running on the host (npx convex dev, local deployment).
+      - "host.docker.internal:host-gateway"
+    environment:
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?set N8N_ENCRYPTION_KEY in automation/.env}
+      N8N_HOST: localhost
+      WEBHOOK_URL: http://localhost:5690/
+      GENERIC_TIMEZONE: UTC
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      # Code nodes read the HMAC secret from the environment and use Node's crypto module.
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      NODE_FUNCTION_ALLOW_BUILTIN: crypto
+      AUTOMATION_HMAC_SECRET: ${AUTOMATION_HMAC_SECRET:?set AUTOMATION_HMAC_SECRET in automation/.env}
+      CONVEX_SITE_URL: ${CONVEX_SITE_URL:?set CONVEX_SITE_URL in automation/.env}
+      LENDLOOP_APP_URL: ${LENDLOOP_APP_URL:-http://localhost:3000}
+      MAIL_FROM: ${MAIL_FROM:-LendLoop <no-reply@lendloop.test>}
+      OPS_EMAIL: ${OPS_EMAIL:-ops@lendloop.test}
+    volumes:
+      - ./n8n-data:/home/node/.n8n
+      - ./workflows:/import/workflows:ro
+
+  mailpit:
+    image: axllent/mailpit:v1.31.1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8029:8025"   # inbox UI
+
+# Fixed subnet: Docker's next free 172.x range can collide with routes pushed by a corporate VPN.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.89.97.0/24

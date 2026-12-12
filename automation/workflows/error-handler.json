@@ -1,0 +1,89 @@
+{
+  "id": "lendloopErrors01",
+  "name": "LendLoop \u00b7 Error handler",
+  "active": false,
+  "nodes": [
+    {
+      "id": "445b9179-53aa-598b-ac3f-48376a41cffe",
+      "name": "On workflow error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "d0ade6ab-5f44-541d-a5fa-158ff13dca19",
+      "name": "Describe error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Any failed run of the LendLoop workflows lands here, so nothing fails silently.\n// The failed execution stays in n8n's execution list; this also emails the ops inbox with a link to it.\nconst e = $json;\nconst info = {\n  workflow: e.workflow?.name ?? 'unknown',\n  node: e.execution?.lastNodeExecuted ?? 'unknown',\n  message: String(e.execution?.error?.message ?? 'unknown error').slice(0, 500),\n  executionId: String(e.execution?.id ?? ''),\n  executionUrl: e.execution?.url ?? '',\n  at: new Date().toISOString(),\n};\nreturn [{ json: info }];"
+      }
+    },
+    {
+      "id": "b05e6561-a3b9-59c9-86d5-6adb7c386568",
+      "name": "Alert ops",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "fromEmail": "={{ $env.MAIL_FROM }}",
+        "toEmail": "={{ $env.OPS_EMAIL }}",
+        "subject": "=LendLoop automation failed: {{ $json.workflow }}",
+        "emailFormat": "text",
+        "text": "=Step: {{ $json.node }}\nError: {{ $json.message }}\nExecution: {{ $json.executionId }} {{ $json.executionUrl }}\n\nThe source data is still in Convex. Fix the cause, then retry the execution in n8n; write-backs are idempotent, so a retry will not create duplicates.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "lendloopSmtp0001",
+          "name": "LendLoop SMTP"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "stopWorkflow"
+    }
+  ],
+  "connections": {
+    "On workflow error": {
+      "main": [
+        [
+          {
+            "node": "Describe error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Describe error": {
+      "main": [
+        [
+          {
+            "node": "Alert ops",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

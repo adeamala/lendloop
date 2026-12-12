@@ -1,0 +1,177 @@
+"use client";
+
+import { useMutation, usePaginatedQuery } from "convex/react";
+import { useState } from "react";
+import { api } from "../../../convex/_generated/api";
+import type { Id } from "../../../convex/_generated/dataModel";
+import type { Category, Condition } from "../../../convex/schema";
+import { ActionButton, Badge, Button, Empty, ErrorNote, LoadMore, Loading, PageTitle, SignedInPage } from "@/components/ui";
+import { errorMessage } from "@/lib/format";
+import { AVAILABILITY_LABELS, CATEGORY_LABELS, CONDITION_LABELS, categories, conditions } from "@/lib/labels";
+
+type Fields = { name: string; category: Category; condition: Condition; description: string };
+const EMPTY: Fields = { name: "", category: "power_tools", condition: "good", description: "" };
+
+export default function ListingsPage() {
+  return (
+    <SignedInPage>
+      <PageTitle title="My listings" sub="Tools you lend. You can edit or remove them any time they are not lent out." />
+      <Listings />
+    </SignedInPage>
+  );
+}
+
+function Listings() {
+  const { results, status, loadMore } = usePaginatedQuery(api.tools.mine, {}, { initialNumItems: 20 });
+  const create = useMutation(api.tools.create);
+  const update = useMutation(api.tools.update);
+  const remove = useMutation(api.tools.remove);
+  const [editing, setEditing] = useState<Id<"tools"> | "new" | null>(null);
+
+  return (
+    <div className="space-y-6">
+      {editing === "new" ? (
+        <ToolForm
+          initial={EMPTY}
+          submitLabel="List tool"
+          onCancel={() => setEditing(null)}
+          onSubmit={async (f) => {
+            await create(f);
+            setEditing(null);
+          }}
+        />
+      ) : (
+        <Button onClick={() => setEditing("new")}>List a tool</Button>
+      )}
+      {status === "LoadingFirstPage" ? (
+        <Loading />
+      ) : results.length === 0 ? (
+        <Empty>You haven&apos;t listed anything yet.</Empty>
+      ) : (
+        <ul className="space-y-3">
+          {results.map((t) =>
+            editing === t._id ? (
+              <li key={t._id}>
+                <ToolForm
+                  initial={t}
+                  submitLabel="Save changes"
+                  onCancel={() => setEditing(null)}
+                  onSubmit={async (f) => {
+                    await update({ toolId: t._id, ...f });
+                    setEditing(null);
+                  }}
+                />
+              </li>
+            ) : (
+              <li key={t._id} className="flex flex-col gap-3 rounded-lg border border-stone-200 bg-white p-4 sm:flex-row sm:justify-between">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium">{t.name}</span>
+                    <Badge>{AVAILABILITY_LABELS[t.availability]}</Badge>
+                  </div>
+                  <p className="text-sm text-stone-600">
+                    {CATEGORY_LABELS[t.category]} · {CONDITION_LABELS[t.condition]} condition
+                  </p>
+                  {t.description && <p className="text-sm text-stone-700">{t.description}</p>}
+                </div>
+                <div className="flex shrink-0 items-start gap-2">
+                  <Button variant="secondary" onClick={() => setEditing(t._id)}>
+                    Edit
+                  </Button>
+                  <ActionButton
+                    variant="danger"
+                    confirmText={`Remove "${t.name}"? Pending requests for it will be declined.`}
+                    run={() => remove({ toolId: t._id })}
+                  >
+                    Remove
+                  </ActionButton>
+                </div>
+              </li>
+            ),
+          )}
+        </ul>
+      )}
+      <LoadMore status={status} loadMore={loadMore} />
+    </div>
+  );
+}
+
+function ToolForm({
+  initial,
+  submitLabel,
+  onSubmit,
+  onCancel,
+}: {
+  initial: Fields;
+  submitLabel: string;
+  onSubmit: (f: Fields) => Promise<void>;
+  onCancel: () => void;
+}) {
+  const [f, setF] = useState<Fields>({
+    name: initial.name,
+    category: initial.category,
+    condition: initial.condition,
+    description: initial.description,
+  });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const input = "mt-1 block w-full min-h-9 rounded-md border border-stone-300 bg-white px-2 text-sm";
+
+  return (
+    <form
+      className="space-y-3 rounded-lg border border-stone-200 bg-white p-4"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setError("");
+        try {
+          await onSubmit(f);
+        } catch (err) {
+          setError(errorMessage(err));
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <label className="block text-sm">
+        Name
+        <input required maxLength={80} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={input} />
+      </label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block text-sm">
+          Category
+          <select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value as Category })} className={input}>
+            {categories.map((c) => (
+              <option key={c} value={c}>
+                {CATEGORY_LABELS[c]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-sm">
+          Condition
+          <select value={f.condition} onChange={(e) => setF({ ...f, condition: e.target.value as Condition })} className={input}>
+            {conditions.map((c) => (
+              <option key={c} value={c}>
+                {CONDITION_LABELS[c]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <label className="block text-sm">
+        Short description <span className="text-stone-500">(optional)</span>
+        <textarea maxLength={500} rows={2} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} className={`${input} py-1.5`} />
+      </label>
+      <ErrorNote>{error}</ErrorNote>
+      <div className="flex gap-2">
+        <Button type="submit" disabled={busy}>
+          {busy ? "Saving…" : submitLabel}
+        </Button>
+        <Button type="button" variant="secondary" onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
