@@ -7,6 +7,15 @@
 - **Convex** for data, business rules, access control and the HTTP endpoints n8n talks to
 - **n8n** for notifications and daily overdue reminders, with **Mailpit** as a local inbox
 
+## Live demo
+
+**https://lendloop.adeamala.my.id**: sign in with Google or email (Clerk development instance, so you'll see a "Development mode" badge).
+
+- It runs the same code as this repo: Convex Cloud (production deployment) for the backend, and the Next.js app and n8n on a small home server behind a Cloudflare Tunnel. Only n8n's `/webhook/*` path is public; the n8n editor and the inbox are private.
+- Emails go to a private Mailpit inbox, not to your real address. You can still see each one on the loan as activity, e.g. "Request email sent this minute".
+- Two demo neighbours (Maya and Tom) already have tools listed, including one overdue loan. To try both sides of a loan, sign in with two accounts (for example a second browser profile): list a tool with one, ask to borrow it with the other.
+- The admin page needs the admin role, which is only granted from the CLI. Happy to grant it to your account if you'd like to try it.
+
 ## What it does
 
 | Who | Can |
