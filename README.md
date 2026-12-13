@@ -16,7 +16,7 @@
 | Admin | Everything above, plus remove any listing, see all loans, mark a lender as **Trusted Lender** |
 
 Views: **Browse**, **My listings**, **My requests**, **Incoming**, **Admin**. Each loan shows its recent automation
-activity, e.g. "Notification sent 3 minutes ago" or "Reminder sent 2 days ago".
+activity, e.g. "Approval email sent 3 minutes ago" or "Overdue reminder sent 2 days ago".
 
 ## Run it locally
 
@@ -42,7 +42,8 @@ Copy the *Frontend API URL* and the API keys.
 npx convex dev
 ```
 
-In another terminal, set the deployment's environment (the secret must match `automation/.env`, step 3):
+It will report that `CLERK_JWT_ISSUER_DOMAIN` is not set. That's expected: in another terminal, set the
+deployment's environment and it picks the change up by itself (the secret must match `automation/.env`, step 3):
 
 ```bash
 npx convex env set CLERK_JWT_ISSUER_DOMAIN https://<your-app>.clerk.accounts.dev
