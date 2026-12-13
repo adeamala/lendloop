@@ -194,3 +194,15 @@ describe("automation endpoints", () => {
     expect(view.page[0]).toMatchObject({ overdue: true, activity: [{ kind: "overdue_reminder", status: "sent" }] });
   });
 });
+
+describe("demo seed", () => {
+  test("covers each board state and is safe to run twice", async () => {
+    await s.t.mutation(internal.seed.demo, {});
+    const again = await s.t.mutation(internal.seed.demo, {});
+    expect(again.overdueLoanId).toBeUndefined();
+    const { page } = await s.bob.query(api.tools.list, { paginationOpts: { numItems: 50, cursor: null } });
+    expect(page).toHaveLength(16); // 15 demo tools + Alice's drill
+    expect(new Set(page.map((t) => t.availability))).toEqual(new Set(["available", "on_loan", "reserved"]));
+    expect(await s.t.run((ctx) => ctx.db.query("loans").collect())).toHaveLength(6);
+  });
+});
