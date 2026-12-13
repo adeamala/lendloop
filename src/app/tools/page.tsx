@@ -84,8 +84,10 @@ function ToolRow({ tool: t, isAdmin }: { tool: ToolView; isAdmin: boolean }) {
   const [asking, setAsking] = useState(false);
   return (
     <li className="rounded-md bg-row px-3 py-3">
-      <div className="grid items-center gap-x-4 gap-y-1.5 font-mono font-bold uppercase lg:grid-cols-[minmax(0,1fr)_7.5rem_9.5rem_5.5rem_6rem_17rem]">
-        <Flap text={t.name} />
+      <div className="grid grid-cols-2 items-center gap-x-4 gap-y-1.5 font-mono font-bold uppercase lg:grid-cols-[minmax(0,1fr)_7.5rem_9.5rem_5.5rem_6rem_17rem]">
+        <div className="col-span-2 lg:col-span-1">
+          <Flap text={t.name} />
+        </div>
         <span style={{ color: CATEGORY_COLORS[t.category] }}>{CATEGORY_LABELS[t.category]}</span>
         <span className="text-white">
           {t.isMine ? "You" : t.ownerName}
@@ -96,9 +98,18 @@ function ToolRow({ tool: t, isAdmin }: { tool: ToolView; isAdmin: boolean }) {
             </span>
           )}
         </span>
-        <span className="text-flap">{t.backBy ? formatDay(t.backBy) : "—"}</span>
+        <span className={`text-flap ${t.backBy ? "" : "max-lg:hidden"}`}>
+          {t.backBy ? (
+            <>
+              <span className="lg:hidden">Back </span>
+              {formatDay(t.backBy)}
+            </>
+          ) : (
+            "—"
+          )}
+        </span>
         <span className={AVAILABILITY_COLOR[t.availability]}>{AVAILABILITY_LABELS[t.availability]}</span>
-        <div className="flex flex-wrap gap-2 font-sans normal-case lg:justify-end">
+        <div className="col-span-2 flex flex-wrap gap-2 font-sans normal-case lg:col-span-1 lg:justify-end">
           {!t.isMine && !asking && <Button onClick={() => setAsking(true)}>Ask to borrow</Button>}
           {isAdmin && <AdminRemove toolId={t._id} name={t.name} />}
         </div>

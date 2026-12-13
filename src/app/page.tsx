@@ -39,7 +39,7 @@ export default function Home() {
         ) : (
           <ul className="grid gap-1.5 md:grid-cols-2">
             {results.map((t) => (
-              <li key={t._id} className="flex items-center justify-between gap-4 rounded-md bg-row px-3 py-3">
+              <li key={t._id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-md bg-row px-3 py-3">
                 <Flap text={t.name} />
                 <span className="shrink-0 font-mono font-bold uppercase" style={{ color: CATEGORY_COLORS[t.category] }}>
                   {CATEGORY_LABELS[t.category]}

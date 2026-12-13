@@ -27,7 +27,7 @@ export function Header() {
           LendLoop
         </Link>
         {state.status === "ready" && (
-          <nav aria-label="Main" className="flex flex-wrap gap-x-5 gap-y-1 font-semibold">
+          <nav aria-label="Main" className="order-last -mx-4 flex w-[calc(100%+2rem)] gap-x-4 overflow-x-auto px-4 text-sm font-semibold whitespace-nowrap [scrollbar-width:none] sm:gap-x-5 sm:text-base sm:order-none sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0">
             {links.map((l) => (
               <Link
                 key={l.href}
