@@ -4,7 +4,7 @@ import { SignInButton, UserButton } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCurrentUser } from "./CurrentUser";
-import { Badge, Button } from "./ui";
+import { Button } from "./ui";
 
 const LINKS = [
   { href: "/tools", label: "Browse" },
@@ -18,19 +18,22 @@ export function Header() {
   const path = usePathname();
   const links = state.status === "ready" && state.me.role === "admin" ? [...LINKS, { href: "/admin", label: "Admin" }] : LINKS;
   return (
-    <header className="border-b border-stone-200 bg-white">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-        <Link href="/" className="text-lg font-semibold tracking-tight">
+    <header className="bg-white">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-2 px-4 py-4 sm:px-6">
+        <Link href="/" className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight">
+          <span aria-hidden className="grid size-7 place-items-center rounded bg-signal text-base text-white">
+            ⇄
+          </span>
           LendLoop
         </Link>
         {state.status === "ready" && (
-          <nav aria-label="Main" className="flex flex-wrap gap-1 text-sm">
+          <nav aria-label="Main" className="flex flex-wrap gap-x-5 gap-y-1 font-semibold">
             {links.map((l) => (
               <Link
                 key={l.href}
                 href={l.href}
                 aria-current={path.startsWith(l.href) ? "page" : undefined}
-                className="rounded-md px-2 py-1.5 text-stone-600 hover:bg-stone-100 hover:text-stone-900 aria-[current=page]:bg-stone-100 aria-[current=page]:font-medium aria-[current=page]:text-stone-900"
+                className="border-b-2 border-transparent py-1 text-neutral-500 hover:text-neutral-900 aria-[current=page]:border-signal aria-[current=page]:text-neutral-900"
               >
                 {l.label}
               </Link>
@@ -38,7 +41,9 @@ export function Header() {
           </nav>
         )}
         <div className="ml-auto flex items-center gap-3">
-          {state.status === "ready" && state.me.trustedLender && <Badge tone="green">Trusted lender</Badge>}
+          {state.status === "ready" && state.me.trustedLender && (
+            <span className="text-sm font-semibold text-emerald-700">● Trusted lender</span>
+          )}
           {state.status === "signed_out" ? (
             <SignInButton mode="modal">
               <Button>Sign in</Button>

@@ -6,10 +6,11 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { Category, Condition } from "../../../convex/schema";
 import { ActionButton, Badge, Button, Empty, ErrorNote, LoadMore, Loading, PageTitle, SignedInPage } from "@/components/ui";
-import { errorMessage } from "@/lib/format";
-import { AVAILABILITY_LABELS, CATEGORY_LABELS, CONDITION_LABELS, categories, conditions } from "@/lib/labels";
+import { errorMessage, formatDay } from "@/lib/format";
+import { AVAILABILITY_LABELS, CATEGORY_COLORS, CATEGORY_LABELS, CONDITION_LABELS, categories, conditions } from "@/lib/labels";
 
 type Fields = { name: string; category: Category; condition: Condition; description: string };
+const AVAILABILITY_TONE = { available: "green", reserved: "amber", on_loan: "red" } as const;
 const EMPTY: Fields = { name: "", category: "power_tools", condition: "good", description: "" };
 
 export default function ListingsPage() {
@@ -63,16 +64,20 @@ function Listings() {
                 />
               </li>
             ) : (
-              <li key={t._id} className="flex flex-col gap-3 rounded-lg border border-stone-200 bg-white p-4 sm:flex-row sm:justify-between">
+              <li key={t._id} className="flex flex-col gap-3 rounded-[10px] border-[1.5px] border-neutral-900 bg-white p-4 sm:flex-row sm:justify-between">
                 <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium">{t.name}</span>
-                    <Badge>{AVAILABILITY_LABELS[t.availability]}</Badge>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xl font-bold tracking-tight">{t.name}</span>
+                    <Badge tone={AVAILABILITY_TONE[t.availability]}>
+                      {AVAILABILITY_LABELS[t.availability]}
+                      {t.backBy && ` · back ${formatDay(t.backBy)}`}
+                    </Badge>
                   </div>
-                  <p className="text-sm text-stone-600">
+                  <p className="flex items-center gap-2 text-sm text-neutral-600">
+                    <span aria-hidden className="size-2.5 rounded-full" style={{ background: CATEGORY_COLORS[t.category] }} />
                     {CATEGORY_LABELS[t.category]} · {CONDITION_LABELS[t.condition]} condition
                   </p>
-                  {t.description && <p className="text-sm text-stone-700">{t.description}</p>}
+                  {t.description && <p className="text-sm text-neutral-700">{t.description}</p>}
                 </div>
                 <div className="flex shrink-0 items-start gap-2">
                   <Button variant="secondary" onClick={() => setEditing(t._id)}>
@@ -115,11 +120,11 @@ function ToolForm({
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const input = "mt-1 block w-full min-h-9 rounded-md border border-stone-300 bg-white px-2 text-sm";
+  const input = "mt-1 block w-full min-h-10 rounded-md border-[1.5px] border-neutral-300 bg-white px-2.5 text-sm focus:border-neutral-900 focus:outline-none";
 
   return (
     <form
-      className="space-y-3 rounded-lg border border-stone-200 bg-white p-4"
+      className="space-y-3 rounded-[10px] border-[1.5px] border-neutral-900 bg-white p-4"
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
@@ -133,12 +138,12 @@ function ToolForm({
         }
       }}
     >
-      <label className="block text-sm">
+      <label className="block text-sm font-semibold">
         Name
         <input required maxLength={80} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={input} />
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block text-sm">
+        <label className="block text-sm font-semibold">
           Category
           <select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value as Category })} className={input}>
             {categories.map((c) => (
@@ -148,7 +153,7 @@ function ToolForm({
             ))}
           </select>
         </label>
-        <label className="block text-sm">
+        <label className="block text-sm font-semibold">
           Condition
           <select value={f.condition} onChange={(e) => setF({ ...f, condition: e.target.value as Condition })} className={input}>
             {conditions.map((c) => (
@@ -159,8 +164,8 @@ function ToolForm({
           </select>
         </label>
       </div>
-      <label className="block text-sm">
-        Short description <span className="text-stone-500">(optional)</span>
+      <label className="block text-sm font-semibold">
+        Short description <span className="text-neutral-500">(optional)</span>
         <textarea maxLength={500} rows={2} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} className={`${input} py-1.5`} />
       </label>
       <ErrorNote>{error}</ErrorNote>

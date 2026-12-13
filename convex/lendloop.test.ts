@@ -47,6 +47,7 @@ describe("listings", () => {
     await expect(s.t.query(api.tools.list, PAGE)).rejects.toThrow(/sign in/);
     const res = await s.bob.query(api.tools.list, PAGE);
     expect(res.page[0]).toMatchObject({ ownerName: "Alice Lender", availability: "available", isMine: false });
+    expect(res.page[0].backBy).toBeUndefined();
     expect(res.page[0]).not.toHaveProperty("ownerId");
   });
 
@@ -72,7 +73,7 @@ describe("loans", () => {
     expect((await s.alice.query(api.loans.incoming, PAGE)).page[0]).toMatchObject({ status: "pending" });
     await expect(s.bob.mutation(api.loans.decide, { loanId, decision: "approve" })).rejects.toThrow(/not found/);
     await s.alice.mutation(api.loans.decide, { loanId, decision: "approve" });
-    expect((await s.bob.query(api.tools.list, PAGE)).page[0].availability).toBe("on_loan");
+    expect((await s.bob.query(api.tools.list, PAGE)).page[0]).toMatchObject({ availability: "on_loan", backBy: day(2) });
     await expect(s.bob.mutation(api.loans.markReturned, { loanId })).rejects.toThrow(/not found/);
     await s.alice.mutation(api.loans.markReturned, { loanId });
     expect((await s.bob.query(api.loans.myRequests, PAGE)).page[0].status).toBe("returned");

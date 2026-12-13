@@ -10,6 +10,17 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   other: "Other",
 };
 
+// Each category is a "line" on the departure board, with its own colour (readable on the dark board and on white).
+export const CATEGORY_COLORS: Record<Category, string> = {
+  power_tools: "#ff8d6b",
+  hand_tools: "#ffb000",
+  garden: "#5cc977",
+  camping: "#5aa9f5",
+  kitchen: "#b98cf5",
+  cleaning: "#3cc7b8",
+  other: "#9aa0a6",
+};
+
 export const CONDITION_LABELS: Record<Condition, string> = { new: "New", good: "Good", fair: "Fair", worn: "Worn" };
 
 export const STATUS_LABELS: Record<LoanStatus, string> = {

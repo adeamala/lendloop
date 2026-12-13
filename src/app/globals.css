@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+/* "Departure board" palette: signal red, flap yellow on a near-black board. */
+@theme {
+  --color-signal: #e3051b;
+  --color-flap: #f6c700;
+  --color-board: #121417;
+  --color-row: #1d2024;
+  --color-tile: #2a2d33;
 }

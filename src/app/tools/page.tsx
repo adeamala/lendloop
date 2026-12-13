@@ -6,16 +6,17 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { Category } from "../../../convex/schema";
 import { useCurrentUser } from "@/components/CurrentUser";
-import { Badge, Button, Empty, ErrorNote, LoadMore, Loading, PageTitle, SignedInPage } from "@/components/ui";
-import { errorMessage, todayUtc } from "@/lib/format";
-import { AVAILABILITY_LABELS, CATEGORY_LABELS, CONDITION_LABELS, categories } from "@/lib/labels";
+import { Board, Button, ErrorNote, Flap, LoadMore, Loading, SignedInPage } from "@/components/ui";
+import { errorMessage, formatDay, todayUtc } from "@/lib/format";
+import { AVAILABILITY_LABELS, CATEGORY_COLORS, CATEGORY_LABELS, CONDITION_LABELS, categories } from "@/lib/labels";
 
-const AVAILABILITY_TONE = { available: "green", reserved: "amber", on_loan: "red" } as const;
+type ToolView = (typeof api.tools.list._returnType)["page"][number];
+
+const AVAILABILITY_COLOR = { available: "text-emerald-400", reserved: "text-amber-300", on_loan: "text-red-400" } as const;
 
 export default function ToolsPage() {
   return (
     <SignedInPage>
-      <PageTitle title="Browse tools" sub="Ask to borrow anything listed by your neighbours." />
       <ToolList />
     </SignedInPage>
   );
@@ -30,79 +31,98 @@ function ToolList() {
     category ? { category } : {},
     { initialNumItems: 20 },
   );
+  const free = results.filter((t) => t.availability === "available").length;
   return (
     <>
-      <div className="mb-4 flex items-center gap-2">
-        <label htmlFor="category" className="text-sm text-stone-600">
-          Category
-        </label>
-        <select
-          id="category"
-          value={category}
-          onChange={(e) => setCategory(e.target.value as Category | "")}
-          className="min-h-9 rounded-md border border-stone-300 bg-white px-2 text-sm"
-        >
-          <option value="">All</option>
-          {categories.map((c) => (
-            <option key={c} value={c}>
-              {CATEGORY_LABELS[c]}
-            </option>
-          ))}
-        </select>
-      </div>
-      {status === "LoadingFirstPage" ? (
-        <Loading />
-      ) : results.length === 0 ? (
-        <Empty>No tools in this category yet.</Empty>
-      ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {results.map((t) => (
-            <li key={t._id} className="space-y-2 rounded-lg border border-stone-200 bg-white p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="font-medium">{t.name}</p>
-                  <p className="text-sm text-stone-600">
-                    {CATEGORY_LABELS[t.category]} · {CONDITION_LABELS[t.condition]} condition
-                  </p>
-                </div>
-                <Badge tone={AVAILABILITY_TONE[t.availability]}>{AVAILABILITY_LABELS[t.availability]}</Badge>
-              </div>
-              {t.description && <p className="text-sm text-stone-700">{t.description}</p>}
-              <p className="text-xs text-stone-500">
-                Lent by {t.isMine ? "you" : t.ownerName} {t.ownerTrusted && <Badge tone="green">Trusted lender</Badge>}
-              </p>
-              <div className="flex flex-wrap gap-2 pt-1">
-                {!t.isMine && <RequestForm toolId={t._id} />}
-                {isAdmin && <AdminRemove toolId={t._id} name={t.name} />}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+      <fieldset className="mb-4 flex flex-wrap gap-2">
+        <legend className="sr-only">Category</legend>
+        {[{ value: "" as const, label: "All lines", color: "#111" }, ...categories.map((c) => ({ value: c, label: CATEGORY_LABELS[c], color: CATEGORY_COLORS[c] }))].map(
+          (c) => (
+            <button
+              key={c.value}
+              type="button"
+              aria-pressed={category === c.value}
+              onClick={() => setCategory(c.value)}
+              className="flex min-h-9 items-center gap-2 rounded-md border-[1.5px] border-neutral-200 px-3 text-sm font-semibold hover:border-neutral-400 aria-pressed:border-neutral-900"
+            >
+              <span aria-hidden className="size-3 rounded-full" style={{ background: c.color }} />
+              {c.label}
+            </button>
+          ),
+        )}
+      </fieldset>
+      <Board title="Tools on the street" meta={status !== "LoadingFirstPage" && `${results.length} listed · ${free} available`}>
+        {status === "LoadingFirstPage" ? (
+          <Loading />
+        ) : results.length === 0 ? (
+          <p className="rounded-md bg-row p-6 text-center font-mono text-neutral-400">No tools on this line yet.</p>
+        ) : (
+          <>
+            <div aria-hidden className="mb-1 hidden grid-cols-[minmax(0,1fr)_7.5rem_9.5rem_5.5rem_6rem_17rem] gap-4 px-3 text-xs text-neutral-400 lg:grid">
+              <span>Tool</span>
+              <span>Line</span>
+              <span>Owner</span>
+              <span>Back by</span>
+              <span>Status</span>
+              <span />
+            </div>
+            <ul className="space-y-1.5">
+              {results.map((t) => (
+                <ToolRow key={t._id} tool={t} isAdmin={isAdmin} />
+              ))}
+            </ul>
+          </>
+        )}
+      </Board>
       <LoadMore status={status} loadMore={loadMore} />
     </>
   );
 }
 
-function RequestForm({ toolId }: { toolId: Id<"tools"> }) {
+// One board row. The borrow form opens under the row, across its full width.
+function ToolRow({ tool: t, isAdmin }: { tool: ToolView; isAdmin: boolean }) {
+  const [asking, setAsking] = useState(false);
+  return (
+    <li className="rounded-md bg-row px-3 py-3">
+      <div className="grid items-center gap-x-4 gap-y-1.5 font-mono font-bold uppercase lg:grid-cols-[minmax(0,1fr)_7.5rem_9.5rem_5.5rem_6rem_17rem]">
+        <Flap text={t.name} />
+        <span style={{ color: CATEGORY_COLORS[t.category] }}>{CATEGORY_LABELS[t.category]}</span>
+        <span className="text-white">
+          {t.isMine ? "You" : t.ownerName}
+          {t.ownerTrusted && (
+            <span className="text-emerald-400" title="Trusted lender">
+              {" "}
+              ★<span className="sr-only">Trusted lender</span>
+            </span>
+          )}
+        </span>
+        <span className="text-flap">{t.backBy ? formatDay(t.backBy) : "—"}</span>
+        <span className={AVAILABILITY_COLOR[t.availability]}>{AVAILABILITY_LABELS[t.availability]}</span>
+        <div className="flex flex-wrap gap-2 font-sans normal-case lg:justify-end">
+          {!t.isMine && !asking && <Button onClick={() => setAsking(true)}>Ask to borrow</Button>}
+          {isAdmin && <AdminRemove toolId={t._id} name={t.name} />}
+        </div>
+      </div>
+      <p className="mt-1.5 text-sm text-neutral-400">
+        {CONDITION_LABELS[t.condition]} condition{t.description && ` · ${t.description}`}
+      </p>
+      {asking && <RequestForm toolId={t._id} onClose={() => setAsking(false)} />}
+    </li>
+  );
+}
+
+function RequestForm({ toolId, onClose }: { toolId: Id<"tools">; onClose: () => void }) {
   const request = useMutation(api.loans.request);
-  const [open, setOpen] = useState(false);
   const [startDate, setStart] = useState(todayUtc());
   const [endDate, setEnd] = useState(todayUtc());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
 
-  if (done) return <p className="text-sm text-emerald-700">Request sent. You&apos;ll see the answer in My requests.</p>;
-  if (!open)
-    return (
-      <Button variant="secondary" onClick={() => setOpen(true)}>
-        Ask to borrow
-      </Button>
-    );
+  if (done) return <p className="mt-3 text-sm text-emerald-400">Request sent. You&apos;ll see the answer in My requests.</p>;
   return (
     <form
-      className="w-full space-y-2"
+      className="mt-3 flex flex-wrap items-end gap-3 border-t border-neutral-700 pt-3"
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
@@ -119,12 +139,12 @@ function RequestForm({ toolId }: { toolId: Id<"tools"> }) {
     >
       <div className="flex flex-wrap gap-2">
         <label className="text-sm">
-          <span className="block text-stone-600">From</span>
-          <input type="date" required min={todayUtc()} value={startDate} onChange={(e) => setStart(e.target.value)} className="min-h-9 rounded-md border border-stone-300 px-2" />
+          <span className="block text-neutral-400">From</span>
+          <input type="date" required min={todayUtc()} value={startDate} onChange={(e) => setStart(e.target.value)} className="min-h-9 rounded-md border border-neutral-600 bg-board px-2 text-white [color-scheme:dark]" />
         </label>
         <label className="text-sm">
-          <span className="block text-stone-600">Until</span>
-          <input type="date" required min={startDate} value={endDate} onChange={(e) => setEnd(e.target.value)} className="min-h-9 rounded-md border border-stone-300 px-2" />
+          <span className="block text-neutral-400">Until</span>
+          <input type="date" required min={startDate} value={endDate} onChange={(e) => setEnd(e.target.value)} className="min-h-9 rounded-md border border-neutral-600 bg-board px-2 text-white [color-scheme:dark]" />
         </label>
       </div>
       <ErrorNote>{error}</ErrorNote>
@@ -132,7 +152,7 @@ function RequestForm({ toolId }: { toolId: Id<"tools"> }) {
         <Button type="submit" disabled={busy}>
           {busy ? "Sending…" : "Send request"}
         </Button>
-        <Button type="button" variant="secondary" onClick={() => setOpen(false)}>
+        <Button type="button" variant="boardSecondary" onClick={onClose}>
           Cancel
         </Button>
       </div>
@@ -146,7 +166,7 @@ function AdminRemove({ toolId, name }: { toolId: Id<"tools">; name: string }) {
   return (
     <>
       <Button
-        variant="danger"
+        variant="boardDanger"
         onClick={async () => {
           if (!confirm(`Remove "${name}" from LendLoop? Pending requests will be declined.`)) return;
           try {

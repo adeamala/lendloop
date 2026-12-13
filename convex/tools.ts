@@ -14,14 +14,16 @@ function cleanFields(f: { name: string; description: string }) {
   return { name: cleanText(f.name, "Name", 1, 80), description: cleanText(f.description, "Description", 0, 500) };
 }
 
-// "on_loan" when an approved loan has started and not been returned; "reserved" when one is approved for later.
+// "on_loan" when an approved loan has started and not been returned (backBy is its end date);
+// "reserved" when one is approved for later.
 async function availability(ctx: QueryCtx, toolId: Id<"tools">, today: string) {
   const approved = await ctx.db
     .query("loans")
     .withIndex("by_tool_status", (q) => q.eq("toolId", toolId).eq("status", "approved"))
     .collect();
-  if (approved.some((l) => l.startDate <= today)) return "on_loan" as const;
-  return approved.length ? ("reserved" as const) : ("available" as const);
+  const current = approved.find((l) => l.startDate <= today);
+  if (current) return { availability: "on_loan" as const, backBy: current.endDate };
+  return { availability: approved.length ? ("reserved" as const) : ("available" as const), backBy: undefined };
 }
 
 // Public landing page: name and category only. No owner details leave the server for anonymous users.
@@ -51,7 +53,7 @@ export const list = query({
           ownerName: owner?.name ?? "Unknown",
           ownerTrusted: owner?.trustedLender ?? false,
           isMine: t.ownerId === me._id,
-          availability: await availability(ctx, t._id, today),
+          ...(await availability(ctx, t._id, today)),
         };
       }),
     );
@@ -70,7 +72,7 @@ export const mine = query({
       .order("desc")
       .paginate(paginationOpts);
     const page = await Promise.all(
-      result.page.map(async (t) => ({ ...publicTool(t), availability: await availability(ctx, t._id, today) })),
+      result.page.map(async (t) => ({ ...publicTool(t), ...(await availability(ctx, t._id, today)) })),
     );
     return { ...result, page };
   },
