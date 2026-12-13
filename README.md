@@ -13,7 +13,7 @@
 
 - It runs the same code as this repo: Convex Cloud (production deployment) for the backend, and the Next.js app and n8n on a small home server behind a Cloudflare Tunnel. Only n8n's `/webhook/*` path is public; the n8n editor and the inbox are private.
 - Emails go to a private Mailpit inbox, not to your real address. You can still see each one on the loan as activity, e.g. "Request email sent this minute".
-- Two demo neighbours (Maya and Tom) already have tools listed, including one overdue loan. To try both sides of a loan, sign in with two accounts (for example a second browser profile): list a tool with one, ask to borrow it with the other.
+- Four demo neighbours (Maya, Tom, Priya and Sam) already have 15 tools listed across every category, with loans that are on loan, reserved, pending and one overdue. Priya is a trusted lender (★). To try both sides of a loan, sign in with two accounts (for example a second browser profile): list a tool with one, ask to borrow it with the other.
 - The admin page needs the admin role, which is only granted from the CLI. Happy to grant it to your account if you'd like to try it.
 
 ## What it does
@@ -84,7 +84,7 @@ Open http://localhost:3000 and sign in. To make yourself admin (only possible fr
 npx convex run users:grantAdmin '{"email":"you@example.com"}'
 ```
 
-Optional demo data, including an overdue loan for the reminder workflow:
+Optional demo data (four neighbours, 15 tools, and loans in each state, including an overdue one for the reminder workflow; safe to run again):
 
 ```bash
 npx convex run seed:demo
